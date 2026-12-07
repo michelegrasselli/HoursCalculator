@@ -1,0 +1,13 @@
+# File di sistema e strumenti
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+
+# Configurazione locale di Claude / anteprima
+.claude/
+*.log

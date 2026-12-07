@@ -1,0 +1,27 @@
+HC_COSTI(`
+# =====================================================================
+#  HoursCalculator by MG - COSTI ORARI DI DEFAULT DELLE RISORSE
+# =====================================================================
+#  Una riga per categoria:   Nome categoria = costo orario in euro/h
+#  - per i decimali si puo' usare la virgola o il punto (30,5 = 30.5)
+#  - le righe che iniziano con # sono commenti e vengono ignorate
+#  - si possono aggiungere, rinominare o togliere categorie
+#  - NON modificare la prima e l'ultima riga di questo file
+#
+#  Dopo aver salvato, riapri l'app (o premi "Ripristina da file"
+#  nel riquadro "Costo orario risorse") per usare i nuovi valori.
+# =====================================================================
+
+Acquisti = 30,5
+Amministrazione = 30,5
+Centro lavorazioni meccaniche = 30,5
+Laboratorio meccatronico = 31
+Logistica = 30
+PMPE = 36
+Progettazione elettrica = 34,5
+Progettazione idraulica = 33
+Progettazione meccanica = 32,5
+Progettazione software = 36
+Sistemi elettronici = 38
+
+`);

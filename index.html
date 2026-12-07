@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="HoursCalculator by MG — calcolo delle ore di manodopera di un progetto a partire dal planning delle fasi, con conversione in euro.">
+  <title>HoursCalculator by MG V0</title>
+  <link rel="icon" href="assets/icon.png" type="image/png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"><img src="assets/icon.png" alt=""></div>
+        <div class="brand-text">
+          <div class="app-name">HoursCalculator by MG V0</div>
+          <input id="projectName" class="project-name" value="Nuovo progetto" maxlength="80"
+                 aria-label="Nome del progetto" spellcheck="false" autocomplete="off">
+          <div class="project-meta" id="projectMeta">—</div>
+        </div>
+        <div class="app-title" aria-label="HoursCalculator by Michele Grasselli">
+          <span class="app-title-main">HoursCalculator</span>
+          <span class="app-title-by">by Michele Grasselli</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="unit-switch" role="radiogroup" aria-label="Unità di visualizzazione" title="Mostra i valori in ore o in euro">
+          <button type="button" role="radio" data-view="h">Ore</button>
+          <button type="button" role="radio" data-view="eur">Euro €</button>
+        </div>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <button type="button" class="btn ghost" id="btnNew" title="Nuovo progetto (azzera tutto)">Nuovo</button>
+        <button type="button" class="btn ghost" id="btnImport" title="Importa un progetto .json">Importa</button>
+        <button type="button" class="btn ghost" id="btnJson" title="Esporta il progetto in JSON (Ctrl+S)">JSON</button>
+        <button type="button" class="btn ghost" id="btnXlsx" title="Esporta in un file Excel (.xlsx)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 6.2h11M2.5 9.8h11M6.4 2.5v11" stroke="currentColor" stroke-width="1.1"/></svg>
+          Excel
+        </button>
+        <button type="button" class="btn dark" id="btnPdf" title="Esporta il riepilogo in PDF">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8h5.2L13 5.6v8.6H4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M9.2 1.8v3.9H13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 9.2h4M6 11.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          PDF
+        </button>
+        <button type="button" class="btn primary" id="btnAddPhase" title="Aggiungi una fase">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Fase
+        </button>
+        <input type="file" id="fileInput" accept=".json,application/json" hidden>
+        <input type="file" id="ratesFileInput" accept=".txt,text/plain" hidden>
+      </div>
+    </header>
+
+    <div class="statsbar" id="statsbar"></div>
+
+    <div class="scroller" id="scroller">
+      <!-- ================= COSTI ORARI ================= -->
+      <section class="card rates" id="rates" aria-label="Costo orario delle risorse">
+        <div class="rates-head">
+          <div class="card-title sm">
+            <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M9.9 5.6c-.5-.6-1.2-.9-2-.9-1.5 0-2.6 1.3-2.6 3.3s1.1 3.3 2.6 3.3c.8 0 1.5-.3 2-.9M4.3 7.2h3.6M4.3 8.9h3.6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></span>
+            Costo orario risorse
+          </div>
+          <div class="card-sub" id="ratesSource">€/h</div>
+          <span class="rates-badge" id="ratesBadge" hidden>modificati rispetto al file</span>
+          <div class="rates-actions">
+            <button type="button" class="btn ghost sm" id="btnRatesReset" title="Riprendi i costi da costi-orari.txt">Ripristina da file</button>
+            <button type="button" class="btn ghost sm" id="btnRatesLoad" title="Scegli un file di costi orari (.txt)">Carica file…</button>
+            <button type="button" class="icon-btn" id="btnRatesToggle" title="Comprimi / espandi" aria-expanded="true">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="rates-grid" id="ratesGrid"></div>
+        <div class="setup-warn" id="ratesWarn" hidden></div>
+      </section>
+
+      <div class="layout">
+        <main class="main-col">
+          <div class="section-head">
+            <h2>Fasi del progetto</h2>
+            <p>Durata in <b>giorni</b> o <b>settimane</b> · 1 giorno = 8 h · 1 settimana = 5 giorni = 40 h · risorse anche frazionarie (es. 1,5). Attiva <b>Dettaglio settimane</b> per variare le risorse settimana per settimana.</p>
+          </div>
+          <div id="phases" class="phases"></div>
+          <button type="button" class="add-phase" id="addPhase">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span>Aggiungi fase</span>
+          </button>
+
+          <section class="card matrix-card" aria-label="Riepilogo per attività e risorsa">
+            <div class="card-head">
+              <div class="card-title">
+                <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.3 6h11.4M2.3 10h11.4M6 2.3v11.4" stroke="currentColor" stroke-width="1.1"/></svg></span>
+                Riepilogo per attività
+              </div>
+              <div class="card-sub" id="matrixSub">ore per fase e risorsa</div>
+            </div>
+            <div class="matrix-wrap" id="matrix"></div>
+          </section>
+        </main>
+
+        <aside class="side-col" aria-label="Riepilogo">
+          <section class="card summary" id="summary"></section>
+        </aside>
+      </div>
+      <footer class="foot">HoursCalculator by MG V0 · by Michele Grasselli · i dati restano salvati in questo browser</footer>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog class="modal" id="confirmDlg">
+    <form method="dialog">
+      <h3 id="confirmTitle">Conferma</h3>
+      <p id="confirmText"></p>
+      <div class="modal-actions">
+        <button class="btn ghost" value="cancel">Annulla</button>
+        <button class="btn danger" value="ok" id="confirmOk">Conferma</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/calc.js"></script>
+  <script src="js/pdf.js"></script>
+  <script src="js/xlsx.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
