@@ -237,7 +237,7 @@
     if (ph.resources.length) {
       if (!ph.detailed) {
         body = '<div class="ptable-wrap"><table class="ptable"><thead><tr>' +
-          '<th class="l">Risorsa</th><th class="r">Costo orario</th><th>N. risorse</th><th class="r">Ore</th><th class="r">Costo</th><th></th>' +
+          '<th class="l">Risorsa</th><th class="r">Costo orario</th><th>N. risorse</th><th title="Ore fisse che si sommano alle ore della risorsa in questa fase (non moltiplicate per giorni o settimane)">+ Ore secche</th><th class="r">Ore</th><th class="r">Costo</th><th></th>' +
           '</tr></thead><tbody>' +
           ph.resources.map(function (r) {
             var rate = (state.res.rates[r.cat] || {}).rate || 0;
@@ -245,20 +245,19 @@
               '<td class="l"><span class="cat"><span class="sw" style="background:' + rateColor(r.cat) + '"></span>' + esc(C.catName(state.project, r.cat)) + '</span></td>' +
               '<td class="r muted" data-out="rate">' + feur(rate) + '/h</td>' +
               '<td><input class="qty' + (C.pos(r.qty) ? '' : ' zero') + '" type="text" inputmode="decimal" autocomplete="off" data-f="qty" value="' + fin(r.qty) + '" aria-label="Numero di risorse"></td>' +
+              '<td><input class="qty extra' + (C.pos(r.extra) ? '' : ' zero') + '" type="text" inputmode="decimal" autocomplete="off" data-f="extra" value="' + fin(r.extra) + '" title="Ore fisse che si sommano alle ore della risorsa in questa fase (non moltiplicate per giorni o settimane)" aria-label="Ore secche aggiuntive"></td>' +
               '<td class="r val" data-out="hours"></td>' +
               '<td class="r val" data-out="cost"></td>' +
               '<td class="x"><button type="button" class="icon-btn del" data-act="delres" title="Rimuovi risorsa">' + ICON.x + '</button></td>' +
               '</tr>';
           }).join('') +
-          '</tbody><tfoot><tr><td class="l">Totale fase</td><td></td><td data-out="qtysum"></td><td class="r" data-out="fhours"></td><td class="r" data-out="fcost"></td><td></td></tr></tfoot></table></div>';
-      } else if (!pers.length) {
-        body = '<div class="phase-empty">Imposta la durata della fase per vedere le settimane da dettagliare.</div>';
+          '</tbody><tfoot><tr><td class="l">Totale fase</td><td></td><td data-out="qtysum"></td><td data-out="exsum"></td><td class="r" data-out="fhours"></td><td class="r" data-out="fcost"></td><td></td></tr></tfoot></table></div>';
       } else {
         var ths = pers.map(function (p, i) {
           return '<th class="wk">S' + (i + 1) + (p.days < C.DAYS_WEEK ? '<small>' + fnum(p.days) + ' gg</small>' : '<small>5 gg</small>') + '</th>';
         }).join('');
         body = '<div class="ptable-wrap"><table class="ptable detailed"><thead><tr>' +
-          '<th class="l">Risorsa · n. risorse per settimana</th>' + ths + '<th class="spacer"></th><th class="r">' + (state.view === 'eur' ? 'Costo' : 'Ore') + '</th><th></th>' +
+          '<th class="l">Risorsa · n. risorse per settimana</th>' + ths + '<th class="spacer"></th><th title="Ore fisse che si sommano alle ore della risorsa in questa fase (non moltiplicate per giorni o settimane)">+ Ore secche</th><th class="r">' + (state.view === 'eur' ? 'Costo' : 'Ore') + '</th><th></th>' +
           '</tr></thead><tbody>' +
           ph.resources.map(function (r) {
             var cells = pers.map(function (p, i) {
@@ -268,13 +267,13 @@
             return '<tr data-rid="' + esc(r.id) + '">' +
               '<td class="l"><span class="cat"><span class="sw" style="background:' + rateColor(r.cat) + '"></span>' + esc(C.catName(state.project, r.cat)) + '</span>' +
               (pers.length > 1 ? '<button type="button" class="fill-btn" data-act="fill" title="Copia il valore della settimana 1 in tutte le settimane">S1 → tutte</button>' : '') + '</td>' +
-              cells + '<td class="spacer"></td><td class="r val" data-out="row"></td>' +
+              cells + '<td class="spacer"></td>' + '<td><input class="qty extra' + (C.pos(r.extra) ? '' : ' zero') + '" type="text" inputmode="decimal" autocomplete="off" data-f="extra" value="' + fin(r.extra) + '" title="Ore fisse che si sommano alle ore della risorsa in questa fase (non moltiplicate per giorni o settimane)" aria-label="Ore secche aggiuntive"></td>' + '<td class="r val" data-out="row"></td>' +
               '<td class="x"><button type="button" class="icon-btn del" data-act="delres" title="Rimuovi risorsa">' + ICON.x + '</button></td>' +
               '</tr>';
           }).join('') +
           '</tbody><tfoot><tr><td class="l">Totale settimana</td>' +
           pers.map(function (p, i) { return '<td data-out="wk" data-w="' + i + '"></td>'; }).join('') +
-          '<td class="spacer"></td><td class="r" data-out="ftotal"></td><td></td></tr></tfoot></table></div>';
+          '<td class="spacer"></td><td data-out="exsum"></td><td class="r" data-out="ftotal"></td><td></td></tr></tfoot></table></div>';
       }
     }
     var empty = ph.resources.length ? '' : '<div class="phase-empty">Nessuna risorsa assegnata a questa fase.</div>';
@@ -282,7 +281,8 @@
       (free.length ? '<select class="add-res" data-act="addres" aria-label="Aggiungi risorsa"><option value="">+ Aggiungi risorsa…</option>' +
         free.map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>'; }).join('') + '</select>'
         : '<span class="note">Tutte le categorie sono già assegnate.</span>') +
-      (ph.detailed ? '<span class="note">Ogni cella è il numero di risorse in quella settimana (anche 0 o frazioni).</span>' : '') +
+      (ph.detailed ? '<span class="note">' + (pers.length ? 'Ogni cella è il numero di risorse in quella settimana (anche 0 o frazioni).' : 'Imposta la durata della fase per vedere le settimane da dettagliare.') + '</span>' : '') +
+      (ph.resources.length ? '<span class="note">+ Ore secche: ore fisse sommate al totale della risorsa, non moltiplicate per la durata.</span>' : '') +
       '</div>';
 
     return '<section class="card phase' + (ph.resources.length || ph.detailed ? ' has-body' : '') + '" data-id="' + esc(ph.id) + '">' +
@@ -339,6 +339,7 @@
         qsum += row.avgQty;
       });
       var o2;
+      el.querySelectorAll('[data-out="exsum"]').forEach(function (td) { td.textContent = rp.extraHours ? '+' + fh(rp.extraHours) : ''; });
       if ((o2 = el.querySelector('[data-out="qtysum"]'))) o2.textContent = fnum(qsum) + ' ris.';
       if ((o2 = el.querySelector('[data-out="fhours"]'))) o2.textContent = fh(rp.hours);
       if ((o2 = el.querySelector('[data-out="fcost"]'))) o2.textContent = feur(rp.cost);
@@ -462,9 +463,10 @@
     if (!r) return;
     var q = C.num(t.value);
     t.classList.toggle('bad', t.value.trim() !== '' && (q === null || q < 0));
-    q = q === null ? 0 : Math.max(0, Math.min(999, C.round(q, 4)));
+    q = q === null ? 0 : Math.max(0, Math.min(f === 'extra' ? 1000000 : 999, C.round(q, 4)));
     t.classList.toggle('zero', !q);
     if (f === 'qty') r.qty = q;
+    else if (f === 'extra') r.extra = q;
     else if (f === 'week') r.weeks[+t.dataset.w] = q;
     refresh();
   }
@@ -490,14 +492,14 @@
       }
       rerenderPhase(ph, '[data-f="detailed"]');
       refresh();
-    } else if (t.dataset.f === 'duration' || t.dataset.f === 'qty' || t.dataset.f === 'week') {
+    } else if (t.dataset.f === 'duration' || t.dataset.f === 'qty' || t.dataset.f === 'week' || t.dataset.f === 'extra') {
       // normalizza il testo dopo la modifica
       var v = C.num(t.value);
       if (t.dataset.f === 'duration') t.value = ph.duration ? fin(ph.duration) : '';
       else t.value = fin(v === null ? 0 : Math.max(0, v));
       t.classList.remove('bad');
     } else if (t.dataset.act === 'addres' && t.value) {
-      var r = { id: C.uid(), cat: t.value, qty: 1, weeks: [] };
+      var r = { id: C.uid(), cat: t.value, qty: 1, extra: 0, weeks: [] };
       ph.resources.push(r);
       C.syncWeeks(ph);
       rerenderPhase(ph, 'tr[data-rid="' + r.id + '"] ' + (ph.detailed ? '[data-f="week"]' : '[data-f="qty"]'));

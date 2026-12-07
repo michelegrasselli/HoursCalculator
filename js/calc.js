@@ -112,17 +112,20 @@ window.HCCalc = (function () {
       if (r.weeks.length > n) r.weeks.length = n;
     });
   }
-  function resHours(ph, r, pers) {
+  /** ore legate alla durata (risorse x giorni x 8 h) */
+  function timeHours(ph, r, pers) {
     pers = pers || periods(ph);
     if (!ph.detailed) return pos(r.qty) * phaseDays(ph) * HOURS_DAY;
     var h = 0;
     pers.forEach(function (p, i) { h += pos(r.weeks && r.weeks[i]) * p.days * HOURS_DAY; });
     return h;
   }
-  /** numero medio di risorse equivalente (conserva le ore) */
+  /** ore totali della risorsa nella fase: ore da durata + ore secche */
+  function resHours(ph, r, pers) { return timeHours(ph, r, pers) + pos(r.extra); }
+  /** numero medio di risorse equivalente (conserva le ore da durata, escluse le ore secche) */
   function avgQty(ph, r) {
     var d = phaseDays(ph);
-    return d ? round(resHours(ph, r) / (d * HOURS_DAY), 6) : pos(r.qty);
+    return d ? round(timeHours(ph, r) / (d * HOURS_DAY), 6) : pos(r.qty);
   }
 
   function rateMap(project) {
@@ -142,13 +145,14 @@ window.HCCalc = (function () {
     project.phases.forEach(function (ph, pi) {
       var pers = periods(ph);
       var out = { id: ph.id, index: pi, name: ph.name, days: phaseDays(ph), weeks: pers.length, periods: pers,
-        hours: 0, cost: 0, byCat: {}, rows: [], weekHours: pers.map(function () { return 0; }), weekCost: pers.map(function () { return 0; }) };
+        hours: 0, cost: 0, extraHours: 0, byCat: {}, rows: [], weekHours: pers.map(function () { return 0; }), weekCost: pers.map(function () { return 0; }) };
       ph.resources.forEach(function (r) {
         var rate = rm[r.cat] ? rm[r.cat].rate : 0;
-        var h = resHours(ph, r, pers), c = h * rate;
+        var th = timeHours(ph, r, pers), ex = pos(r.extra), h = th + ex, c = h * rate;
+        out.extraHours += ex;
         var wh = pers.map(function (p, i) { return (ph.detailed ? pos(r.weeks && r.weeks[i]) : pos(r.qty)) * p.days * HOURS_DAY; });
         wh.forEach(function (v, i) { out.weekHours[i] += v; out.weekCost[i] += v * rate; });
-        out.rows.push({ id: r.id, cat: r.cat, hours: h, cost: c, weekHours: wh, rate: rate, avgQty: avgQty(ph, r) });
+        out.rows.push({ id: r.id, cat: r.cat, hours: h, cost: c, timeHours: th, extra: ex, weekHours: wh, rate: rate, avgQty: avgQty(ph, r) });
         out.hours += h; out.cost += c;
         var bc = out.byCat[r.cat] || (out.byCat[r.cat] = { hours: 0, cost: 0 });
         bc.hours += h; bc.cost += c;
@@ -193,7 +197,7 @@ window.HCCalc = (function () {
         if (!r || !r.cat || used[r.cat]) return;
         used[r.cat] = true;
         if (!seen[r.cat]) { seen[r.cat] = true; out.rates.push({ id: String(r.cat), name: String(r.cat), rate: 0 }); }
-        n.resources.push({ id: String(r.id || uid()), cat: String(r.cat), qty: pos(r.qty),
+        n.resources.push({ id: String(r.id || uid()), cat: String(r.cat), qty: pos(r.qty), extra: pos(r.extra),
           weeks: Array.isArray(r.weeks) ? r.weeks.map(pos) : [] });
       });
       syncWeeks(n);
@@ -208,6 +212,6 @@ window.HCCalc = (function () {
     uid: uid, round: round, num: num, pos: pos, slugId: slugId,
     parseRatesText: parseRatesText, fallbackRates: fallbackRates,
     newPhase: newPhase, newProject: newProject, phaseDays: phaseDays, periods: periods, syncWeeks: syncWeeks,
-    resHours: resHours, avgQty: avgQty, rateMap: rateMap, catName: catName, compute: compute, normalize: normalize
+    timeHours: timeHours, resHours: resHours, avgQty: avgQty, rateMap: rateMap, catName: catName, compute: compute, normalize: normalize
   };
 })();

@@ -18,6 +18,9 @@ Può anche essere installata su Windows con la cartella `HoursCalculator-Install
   **1 giorno = 8 h** e **1 settimana = 5 giorni = 40 h**.
 - Per ogni fase le **risorse per categoria**, anche **frazionarie** (es. 1,5): di base valgono per
   tutta la durata della fase.
+- **+ Ore secche**: per ogni risorsa di una fase si può aggiungere un numero fisso di ore che si
+  somma al totale di quella risorsa nell'attività, senza essere moltiplicato per giorni o settimane
+  (funziona anche in una fase senza durata e con 0 risorse).
 - **Dettaglio settimane**: la fase viene divisa in settimane da 5 giorni (l'ultima può essere
   parziale, es. 3,5 settimane → S4 da 2,5 giorni) e ogni settimana ha le sue risorse.
   Disattivando il dettaglio si torna al numero medio di risorse che dà le stesse ore.

@@ -73,6 +73,7 @@ window.HCPdf = (function () {
     return s + ' h';
   }
   function n2(v) { return hrs(v).replace(/ h$/, ''); }
+  function ex(v) { return v ? '+' + hrs(v) : '-'; }
 
   /* --------------------------- pagina --------------------------- */
   function Doc() { this.pages = []; this.newPage(); }
@@ -243,7 +244,7 @@ window.HCPdf = (function () {
     }
 
     // dettaglio fasi
-    doc.heading('Dettaglio fasi', 'numero di risorse per categoria');
+    doc.heading('Dettaglio fasi', 'numero di risorse per categoria · + ore secche: ore fisse non moltiplicate per la durata');
     project.phases.forEach(function (ph, pi) {
       var rp = res.phases[pi];
       if (!ph.resources.length) return;
@@ -252,29 +253,30 @@ window.HCPdf = (function () {
         var maxCols = 14, chunks = [];
         for (var s = 0; s < rp.periods.length; s += maxCols) chunks.push(rp.periods.slice(s, s + maxCols));
         chunks.forEach(function (ch, ci) {
-          var nameW = 0.22, totW = 0.1, hW = 0.1;
-          var ww = (1 - nameW - totW - hW) / Math.max(ch.length, 4);
+          var nameW = 0.22, totW = 0.1, hW = 0.1, exW = 0.08;
+          var ww = (1 - nameW - totW - hW - exW) / Math.max(ch.length, 4);
           var cols = [{ label: title + (chunks.length > 1 ? ' (' + (ci + 1) + '/' + chunks.length + ')' : ''), w: nameW, bold: true }]
             .concat(ch.map(function (p) { return { label: 'S' + (p.index + 1) + (p.days < C.DAYS_WEEK ? ' ' + n2(p.days) + 'gg' : ''), w: ww, align: 'right' }; }))
-            .concat([{ label: 'Ore', w: hW, align: 'right', bold: true }, { label: 'Costo', w: totW, align: 'right', bold: true }]);
+            .concat([{ label: '+ Ore secche', w: exW, align: 'right' }, { label: 'Ore', w: hW, align: 'right', bold: true }, { label: 'Costo', w: totW, align: 'right', bold: true }]);
           var rows = ph.resources.map(function (r, ri) {
             var row = rp.rows[ri];
             return { cells: [C.catName(project, r.cat)].concat(ch.map(function (p) { return n2(r.weeks[p.index] || 0); }))
-              .concat([hrs(row.hours), eur(row.cost)]) };
+              .concat([ex(row.extra), hrs(row.hours), eur(row.cost)]) };
           });
           rows.push({ cells: ['Totale ' + n2(rp.days) + ' gg'].concat(ch.map(function (p) { return hrs(rp.weekHours[p.index]); }))
-            .concat([hrs(rp.hours), eur(rp.cost)]), bold: true, fill: HEAD_FILL });
+            .concat([ex(rp.extraHours), hrs(rp.hours), eur(rp.cost)]), bold: true, fill: HEAD_FILL });
           doc.table(cols, rows, { size: 7.6, rowH: 14 });
         });
       } else {
         var rows2 = ph.resources.map(function (r, ri) {
           var row = rp.rows[ri];
-          return { cells: [C.catName(project, r.cat), n2(r.qty), n2(rp.days) + ' gg', eur(row.rate) + '/h', hrs(row.hours), eur(row.cost)] };
+          return { cells: [C.catName(project, r.cat), ph.detailed ? '-' : n2(r.qty), ex(row.extra), n2(rp.days) + ' gg', eur(row.rate) + '/h', hrs(row.hours), eur(row.cost)] };
         });
-        rows2.push({ cells: ['Totale', '', '', '', hrs(rp.hours), eur(rp.cost)], bold: true, fill: HEAD_FILL });
+        rows2.push({ cells: ['Totale', '', ex(rp.extraHours), '', '', hrs(rp.hours), eur(rp.cost)], bold: true, fill: HEAD_FILL });
         doc.table([
-          { label: title, w: 0.34, bold: true }, { label: 'N. risorse', w: 0.12, align: 'right' },
-          { label: 'Durata', w: 0.12, align: 'right' }, { label: 'Costo orario', w: 0.14, align: 'right' },
+          { label: title, w: 0.3, bold: true }, { label: 'N. risorse', w: 0.1, align: 'right' },
+          { label: '+ Ore secche', w: 0.1, align: 'right' },
+          { label: 'Durata', w: 0.1, align: 'right' }, { label: 'Costo orario', w: 0.12, align: 'right' },
           { label: 'Ore', w: 0.13, align: 'right', bold: true }, { label: 'Costo', w: 0.15, align: 'right', bold: true }
         ], rows2, { size: 8, rowH: 14 });
       }

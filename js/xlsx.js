@@ -151,14 +151,14 @@ window.HCXlsx = (function () {
       [b('Settimane-uomo (40 h)'), h(res.totalHours / C.HOURS_WEEK)],
       [b('Costo medio orario'), e(res.avgRate)],
       [],
-      head(['Fase', 'Durata', 'Unità', 'Giorni lavorativi', 'Dettaglio settimane', 'Ore', 'Costo', '% ore'])
+      head(['Fase', 'Durata', 'Unità', 'Giorni lavorativi', 'Dettaglio settimane', 'Ore secche', 'Ore', 'Costo', '% ore'])
     ];
     res.phases.forEach(function (p) {
       var ph = project.phases[p.index];
       sum.push([b((p.index + 1) + '. ' + (p.name || '(senza nome)')), ph.duration, ph.unit, p.days, ph.detailed ? 'Sì' : 'No',
-        h(p.hours), e(p.cost), { v: p.hours / base, s: ST.pct }]);
+        h(p.extraHours), h(p.hours), e(p.cost), { v: p.hours / base, s: ST.pct }]);
     });
-    sum.push([b('Totale'), '', '', res.totalDays, '', h(res.totalHours, true), e(res.totalCost, true), { v: res.totalHours ? 1 : 0, s: ST.pct }]);
+    sum.push([b('Totale'), '', '', res.totalDays, '', '', h(res.totalHours, true), e(res.totalCost, true), { v: res.totalHours ? 1 : 0, s: ST.pct }]);
     sum.push([]);
     sum.push(head(['Risorsa', 'Costo orario', 'Ore', 'Giorni-uomo', 'Costo', '% ore']));
     res.cats.forEach(function (k) {
@@ -170,13 +170,13 @@ window.HCXlsx = (function () {
     var maxW = res.phases.reduce(function (m, p) { return Math.max(m, p.periods.length); }, 0);
     var wkHead = [];
     for (var i = 0; i < maxW; i++) wkHead.push('S' + (i + 1));
-    var det = [head(['Fase', 'Risorsa', 'Costo orario', 'Modalità', 'N. risorse (medio)', 'Ore', 'Costo'].concat(wkHead))];
+    var det = [head(['Fase', 'Risorsa', 'Costo orario', 'Modalità', 'N. risorse (medio)', 'Ore da durata', 'Ore secche', 'Ore totali', 'Costo'].concat(wkHead))];
     project.phases.forEach(function (ph, pi) {
       var rp = res.phases[pi];
       ph.resources.forEach(function (r, ri) {
         var row = rp.rows[ri];
         var line = [b((pi + 1) + '. ' + (ph.name || '(senza nome)')), C.catName(project, r.cat), e(row.rate),
-          ph.detailed ? 'per settimana' : 'costante', row.avgQty, h(row.hours), e(row.cost)];
+          ph.detailed ? 'per settimana' : 'costante', row.avgQty, h(row.timeHours), h(row.extra), h(row.hours, true), e(row.cost)];
         rp.periods.forEach(function (p, wi) { line.push(ph.detailed ? (r.weeks[wi] || 0) : C.pos(r.qty)); });
         det.push(line);
       });
@@ -184,15 +184,17 @@ window.HCXlsx = (function () {
     det.push([]);
     det.push([{ v: 'Le colonne S1, S2… indicano il numero di risorse in ogni settimana (5 giorni lavorativi; l\'ultima può essere parziale).', s: ST.muted }]);
 
+    det.push([{ v: 'Ore secche: ore fisse aggiunte alla risorsa nella fase, non moltiplicate per giorni o settimane.', s: ST.muted }]);
+
     // Costi orari
     var rt = [head(['Risorsa', 'Costo orario (€/h)'])];
     project.rates.forEach(function (r) { rt.push([r.name, e(r.rate)]); });
 
     var sheets = [
-      { name: 'Riepilogo', xml: sheetXml(sum, [32, 16, 12, 16, 18, 14, 16, 10]) },
+      { name: 'Riepilogo', xml: sheetXml(sum, [32, 16, 12, 16, 18, 12, 14, 16, 10]) },
       { name: 'Ore fasi x risorse', xml: matrixSheet(res, 'hours') },
       { name: 'Costi fasi x risorse', xml: matrixSheet(res, 'cost') },
-      { name: 'Dettaglio', xml: sheetXml(det, [30, 30, 13, 14, 17, 12, 14].concat(wkHead.map(function () { return 7; }))) },
+      { name: 'Dettaglio', xml: sheetXml(det, [30, 30, 13, 14, 17, 13, 12, 12, 14].concat(wkHead.map(function () { return 7; }))) },
       { name: 'Costi orari', xml: sheetXml(rt, [34, 18]) }
     ];
 
